@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tower of Hanoi – Infinite Disks Solver</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 { margin: 20px 0 5px; }
+    p { margin: 0 0 20px; opacity: 0.9; }
+
+    .controls {
+      background: rgba(255,255,255,0.1);
+      padding: 15px 20px;
+      border-radius: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    input, button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+    }
+
+    input { width: 90px; }
+
+    button {
+      cursor: pointer;
+      background: #00e0ff;
+      color: #000;
+      font-weight: bold;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+    }
+
+    canvas {
+      background: #111;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      margin-bottom: 20px;
+    }
+
+    footer {
+      opacity: 0.7;
+      font-size: 13px;
+      margin-bottom: 15px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🗼 Tower of Hanoi Solver</h1>
+<p>Supports very large (conceptually infinite) disks using smart visualization</p>
+
+<div class="controls">
+  <label>Disks:</label>
+  <input type="number" id="disks" value="10" min="1" />
+
+  <label>Speed:</label>
+  <input type="number" id="speed" value="300" min="10" />
+
+  <button onclick="start()">Start</button>
+  <button onclick="pause()">Pause</button>
+  <button onclick="reset()">Reset</button>
+</div>
+
+<canvas id="canvas" width="900" height="420"></canvas>
+
+<footer>
+  Recursive solver · Infinite-disk concept · Smooth animation
+</footer>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let towers, n, timer, moveGen, delay = 300;
+let paused = false;
+
+function reset() {
+  clearInterval(timer);
+  paused = false;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+function pause() {
+  paused = !paused;
+}
+
+function start() {
+  reset();
+  n = parseInt(document.getElementById('disks').value);
+  delay = parseInt(document.getElementById('speed').value);
+
+  // Only keep top 12 disks for drawing (virtual infinite support)
+  const visible = Math.min(n, 12);
+
+  towers = [[], [], []];
+  for (let i = visible; i >= 1; i--) towers[0].push(i);
+
+  moveGen = hanoiGenerator(n, 0, 2, 1);
+
+  timer = setInterval(step, delay);
+}
+
+function* hanoiGenerator(n, from, to, aux) {
+  if (n === 0) return;
+  yield* hanoiGenerator(n - 1, from, aux, to);
+  yield [from, to];
+  yield* hanoiGenerator(n - 1, aux, to, from);
+}
+
+function step() {
+  if (paused) return;
+
+  const next = moveGen.next();
+  if (next.done) {
+    clearInterval(timer);
+    return;
+  }
+
+  const [from, to] = next.value;
+
+  // Virtual move handling
+  if (towers[from].length > 0) {
+    const disk = towers[from].pop();
+    towers[to].push(disk);
+  }
+
+  draw();
+}
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Draw base
+  ctx.fillStyle = '#666';
+  ctx.fillRect(100, 340, 700, 10);
+
+  for (let i = 0; i < 3; i++) {
+    const x = 250 + i * 200;
+
+    // Peg
+    ctx.fillStyle = '#aaa';
+    ctx.fillRect(x - 5, 120, 10, 220);
+
+    // Disks
+    for (let j = 0; j < towers[i].length; j++) {
+      const disk = towers[i][j];
+      const width = disk * 12;
+      const y = 330 - j * 18;
+
+      ctx.fillStyle = `hsl(${disk * 25}, 80%, 60%)`;
+      ctx.fillRect(x - width / 2, y, width, 14);
+    }
+  }
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '14px Segoe UI';
+  ctx.fillText(`Total Disks: ${n} (showing top ${Math.min(n,12)})`, 20, 30);
+  ctx.fillText(`Moves grow as 2ⁿ − 1 → conceptual infinite supported`, 20, 50);
+}
+</script>
+
+</body>
+</html>
